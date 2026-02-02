@@ -55,71 +55,82 @@ public class AuthenticationFilter implements Filter {
     }
 
 
-    private void sendErrorResponse(HttpServletResponse response, int statusCode, String message) throws IOException {
+    private void sendErrorResponse(HttpServletResponse response, int statusCode, String message)
+            throws IOException {
+
+        // ✅ ALWAYS set CORS headers here too
+        setCORSHeaders(response);
+
         response.setStatus(statusCode);
+        response.setContentType("text/plain");
         response.getWriter().write(message);
     }
 
-	private void executeFilterLogic(ServletRequest request, ServletResponse response, FilterChain chain)
+
+    private void executeFilterLogic(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
+
         HttpServletRequest httpRequest = (HttpServletRequest) request;
         HttpServletResponse httpResponse = (HttpServletResponse) response;
 
+        // ✅ ADD THIS LINE FIRST
+        setCORSHeaders(httpResponse);
+
         String requestURI = httpRequest.getRequestURI();
         logger.info("Request URI: {}", requestURI);
+
+        // ✅ Handle preflight
+        if (httpRequest.getMethod().equalsIgnoreCase("OPTIONS")) {
+            httpResponse.setStatus(HttpServletResponse.SC_OK);
+            return;
+        }
 
         // Allow unauthenticated paths
         if (Arrays.asList(UNAUTHENTICATED_PATHS).contains(requestURI)) {
             chain.doFilter(request, response);
             return;
         }
-        // Handle preflight (OPTIONS) requests
-        if (httpRequest.getMethod().equalsIgnoreCase("OPTIONS")) {
-            setCORSHeaders(httpResponse);
-            return;
-        }
 
-        // Extract and validate the token
+        // Token validation
         String token = getAuthTokenFromCookies(httpRequest);
-        System.out.println(token);
         if (token == null || !authService.validateToken(token)) {
-            sendErrorResponse(httpResponse, HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized: Invalid or missing token");
+            sendErrorResponse(httpResponse, HttpServletResponse.SC_UNAUTHORIZED,
+                    "Unauthorized: Invalid or missing token");
             return;
         }
 
-        // Extract username and verify user
         String username = authService.extractUsername(token);
         Optional<User> userOptional = userRepository.findByUsername(username);
         if (userOptional.isEmpty()) {
-            sendErrorResponse(httpResponse, HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized: User not found");
+            sendErrorResponse(httpResponse, HttpServletResponse.SC_UNAUTHORIZED,
+                    "Unauthorized: User not found");
             return;
         }
 
-        // Get authenticated user and role
         User authenticatedUser = userOptional.get();
         Role role = authenticatedUser.getRole();
-        logger.info("Authenticated User: {}, Role: {}", authenticatedUser.getUsername(), role);
 
-        // Role-based access control
         if (requestURI.startsWith("/admin/") && role != Role.ADMIN) {
-            sendErrorResponse(httpResponse, HttpServletResponse.SC_FORBIDDEN, "Forbidden: Admin access required");
+            sendErrorResponse(httpResponse, HttpServletResponse.SC_FORBIDDEN,
+                    "Forbidden: Admin access required");
             return;
         }
 
         if (requestURI.startsWith("/api/") && role != Role.CUSTOMER) {
-            sendErrorResponse(httpResponse, HttpServletResponse.SC_FORBIDDEN, "Forbidden: Customer access required");
+            sendErrorResponse(httpResponse, HttpServletResponse.SC_FORBIDDEN,
+                    "Forbidden: Customer access required");
             return;
         }
 
-        // Attach user details to request
         httpRequest.setAttribute("authenticatedUser", authenticatedUser);
         chain.doFilter(request, response);
     }
 
+
     private void setCORSHeaders(HttpServletResponse response) {
         response.setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
         response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-        response.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+        response.setHeader("Access-Control-Allow-Headers", "Origin, Content-Type, Accept, Authorization");
         response.setHeader("Access-Control-Allow-Credentials", "true");
         response.setStatus(HttpServletResponse.SC_OK);
     }

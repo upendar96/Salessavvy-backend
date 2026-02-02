@@ -16,7 +16,7 @@
     <version>0.0.1-SNAPSHOT</version>
     <name>SalesSavvy</name>
     <description>SalesSavvy Project - Spring Boot Application</description>
-    <url>https://github.com/your-username/SalesSavvy</url>
+    <url>https://github.com/upendar96/salessavvy-backend</url>
 
     <licenses>
         <license>
@@ -28,16 +28,16 @@
 
     <developers>
         <developer>
-            <id>sreenadh</id>
-            <name>V. Sreenadh</name>
-            <email>vadlamudisreenadh@gmail.com</email>
+            <id>upendar</id>
+            <name>J.upendar</name>
+            <email>upendar9696@gmail.com</email>
         </developer>
     </developers>
 
     <scm>
-        <connection>scm:git:git://github.com/your-username/SalesSavvy.git</connection>
-        <developerConnection>scm:git:ssh://github.com/your-username/SalesSavvy.git</developerConnection>
-        <url>https://github.com/your-username/SalesSavvy</url>
+        <connection>scm:git:git://github.com/upendar96/salessavvy.git</connection>
+        <developerConnection>scm:git:ssh://github.com/upendar96/salessavvy.git</developerConnection>
+        <url>https://github.com/upendar96/salessavvy</url>
         <tag>HEAD</tag>
     </scm>
 
